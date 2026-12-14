@@ -43,7 +43,11 @@ nav:
 
 plugins:
   - search
-  - social
+  # Social cards need Pillow/cairosvg, which are deliberately not in uv.lock (avoids
+  # security-alert noise for a docs-only dep). The deploy workflow installs
+  # mkdocs-material[imaging] ad hoc and sets this var.
+  - social:
+      enabled: !ENV [DOCS_SOCIAL_CARDS, false]
   - api-autonav:
       modules:
         - src/stac_auth_proxy

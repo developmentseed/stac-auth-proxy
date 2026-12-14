@@ -45,4 +45,7 @@ jobs:
           enable-cache: true
 
       - name: Deploy docs
-        run: uv run --extra docs mkdocs gh-deploy --force
+        env:
+          DOCS_SOCIAL_CARDS: "true"
+        # --with keeps Pillow/cairosvg out of uv.lock; they exist only for this build
+        run: uv run --extra docs --with "mkdocs-material[imaging]" mkdocs gh-deploy --force

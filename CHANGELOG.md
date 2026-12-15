@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/developmentseed/stac-auth-proxy/compare/v1.4.0...v1.4.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **docker:** apply Debian security updates in the runtime image ([73a737f](https://github.com/developmentseed/stac-auth-proxy/commit/73a737f386fa50e23ec1a0cdad4f9156be65ffce))
+
 ## [1.4.0](https://github.com/developmentseed/stac-auth-proxy/compare/v1.3.1...v1.4.0) (2026-11-19)
 
 

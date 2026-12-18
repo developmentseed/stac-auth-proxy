@@ -344,6 +344,32 @@ async def test_upstream_transport_errors(exception, expected_status):
     assert response.status_code == expected_status
 
 
+async def test_client_disconnect_while_sending_body(source_api_server):
+    """A client that disconnects partway through its body, while it is streamed to a real upstream, gets a 499."""
+    messages = iter(
+        [
+            {"type": "http.request", "body": b'{"limit": ', "more_body": True},
+            {"type": "http.disconnect"},
+        ]
+    )
+
+    async def receive():
+        return next(messages)
+
+    handler = ReverseProxyHandler(upstream=source_api_server)
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/search",
+            "headers": [(b"content-length", b"20")],
+        },
+        receive=receive,
+    )
+    response = await handler.proxy_request(request)
+    assert response.status_code == 499
+
+
 async def test_decompressed_response_content_length():
     """A body httpx decompressed is sent with its own length, not the upstream's."""
     body = b'{"conformsTo": []}'

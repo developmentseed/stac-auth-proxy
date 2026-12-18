@@ -10,6 +10,7 @@ from urllib.parse import quote_from_bytes
 import httpx
 from fastapi import Request
 from starlette.datastructures import MutableHeaders
+from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 
 from stac_auth_proxy.utils.middleware import bad_request
@@ -149,6 +150,10 @@ class ReverseProxyHandler:
             return Response(status_code=504, content=b"Upstream timed out")
         except httpx.ConnectError:
             return Response(status_code=502, content=b"Upstream unreachable")
+        except ClientDisconnect:
+            # 499 (nginx's "client closed request"): the client left before the
+            # request body was sent upstream, so there is no one to respond to.
+            return Response(status_code=499)
         proxy_time = time.perf_counter() - start_time
         rp_resp.headers["Server-Timing"] = build_server_timing_header(
             rp_resp.headers.get("Server-Timing"),

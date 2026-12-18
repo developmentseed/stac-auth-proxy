@@ -255,6 +255,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             upstream=str(settings.upstream_url),
             override_host=settings.override_host,
             timeout=httpx.Timeout(timeout=settings.upstream_timeout),
+            max_response_bytes=settings.upstream_max_response_bytes,
         ).proxy_request,
         methods=[
             "GET",

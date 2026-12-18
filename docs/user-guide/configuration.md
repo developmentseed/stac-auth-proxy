@@ -23,6 +23,17 @@ The application is configurable via environment variables.
     > [!TIP]
     > Increase this if your upstream API is slow to respond to expensive queries (e.g. large search results or heavy CQL2 filters) and you are seeing `500` errors caused by upstream timeouts.
 
+### `UPSTREAM_MAX_RESPONSE_BYTES`
+
+: Largest upstream response body (in bytes, after decompression) the proxy will hold. A larger response is dropped and the client gets a `500`.
+
+    - **Type:** integer
+    - **Required:** No, defaults to no limit
+    - **Example:** `104857600` (100 MiB)
+
+    > [!TIP]
+    > The proxy holds each response in memory, and parses JSON responses to process their links and filters, which takes several times the body's size. Set this below what fits in the proxy's memory, so one large search (e.g. a big `limit` of items with detailed geometries) fails on its own instead of exhausting the proxy's memory for every client.
+
 ### `WAIT_FOR_UPSTREAM`
 
 : Wait for upstream API to become available before starting proxy

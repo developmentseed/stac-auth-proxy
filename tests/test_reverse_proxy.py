@@ -344,6 +344,50 @@ async def test_upstream_transport_errors(exception, expected_status):
     assert response.status_code == expected_status
 
 
+@pytest.mark.parametrize(
+    "body_size,expected_status",
+    [(10, 200), (11, 500)],
+)
+async def test_max_response_bytes(body_size, expected_status):
+    """A response body larger than max_response_bytes becomes a 500; one at the limit passes through whole."""
+    body = b"x" * body_size
+    handler = ReverseProxyHandler(
+        upstream="http://upstream-api.com",
+        client=httpx.AsyncClient(
+            base_url="http://upstream-api.com",
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, content=body)
+            ),
+        ),
+        max_response_bytes=10,
+    )
+    response = await handler.proxy_request(create_request())
+    assert response.status_code == expected_status
+    if expected_status == 200:
+        assert response.body == body
+
+
+async def test_max_response_bytes_counts_decompressed_body():
+    """A gzipped response under max_response_bytes that decompresses past it becomes a 500."""
+    compressed = gzip.compress(b"x" * 1000)
+    assert len(compressed) < 100
+
+    handler = ReverseProxyHandler(
+        upstream="http://upstream-api.com",
+        client=httpx.AsyncClient(
+            base_url="http://upstream-api.com",
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200, headers={"Content-Encoding": "gzip"}, content=compressed
+                )
+            ),
+        ),
+        max_response_bytes=100,
+    )
+    response = await handler.proxy_request(create_request())
+    assert response.status_code == 500
+
+
 async def test_decompressed_response_content_length():
     """A body httpx decompressed is sent with its own length, not the upstream's."""
     body = b'{"conformsTo": []}'

@@ -5,6 +5,7 @@ import re
 import time
 import unicodedata
 from dataclasses import dataclass, field
+from typing import Optional
 from urllib.parse import quote_from_bytes
 
 import httpx
@@ -56,6 +57,7 @@ class ReverseProxyHandler:
     proxy_name: str = "stac-auth-proxy"
     override_host: bool = True
     legacy_forwarded_headers: bool = False
+    max_response_bytes: Optional[int] = None
 
     def __post_init__(self):
         """Initialize the HTTP client."""
@@ -162,7 +164,22 @@ class ReverseProxyHandler:
 
         # We read the content here to make use of HTTPX's decompression, ensuring we have
         # non-compressed content for the middleware to work with.
-        content = await rp_resp.aread()
+        if self.max_response_bytes is None:
+            content = await rp_resp.aread()
+        else:
+            buffer = bytearray()
+            async for chunk in rp_resp.aiter_bytes():
+                buffer += chunk
+                if len(buffer) > self.max_response_bytes:
+                    await rp_resp.aclose()
+                    logger.warning(
+                        f"Upstream response from {rp_req.url} exceeds {self.max_response_bytes} bytes"
+                    )
+                    return Response(
+                        status_code=500,
+                        content=b"Upstream response too large; request fewer items or fields",
+                    )
+            content = bytes(buffer)
         if rp_resp.headers.get("Content-Encoding"):
             del rp_resp.headers["Content-Encoding"]
             # The upstream length is the compressed one; Response sets the real one
